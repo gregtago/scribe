@@ -5,8 +5,11 @@
 # (ex. "C:/Users/martin/Documents/Actes") : cela fonctionne parfaitement.
 # ---------------------------------------------------------------------------
 
-# Dossier racine à surveiller. Tous les sous-dossiers sont inclus
-# automatiquement, à n'importe quelle profondeur.
+# Dossier à surveiller. Tous les sous-dossiers sont inclus automatiquement,
+# à n'importe quelle profondeur.
+# Avec la version installée, la liste des dossiers se gère depuis la fenêtre
+# de Scribe (onglet « Dossiers surveillés ») : dès qu'elle a été modifiée une
+# fois, c'est elle qui fait foi (fichier dossiers.json) et non cette ligne.
 watch_dir = "C:/Users/VOTRE_NOM/Documents/PDF"
 
 # Langues de reconnaissance (codes Tesseract).
@@ -61,16 +64,17 @@ use_polling = true
 # Intervalle de scrutation, en secondes. ATTENTION : chaque tour relit TOUTE
 # l'arborescence surveillée. Sur un dossier synchronisé (OneDrive) contenant
 # des milliers de fichiers, une valeur trop faible fait travailler le disque
-# en permanence. 15 s est un bon compromis ; montez à 30 ou 60 s si le dossier
-# est très volumineux.
-poll_interval = 15
+# en permanence. 60 s est le MINIMUM : une valeur inférieure est ramenée à 60.
+# Un PDF déposé est donc pris en charge en une minute environ.
+poll_interval = 60
 # Nombre de secondes pendant lesquelles la taille d'un fichier doit rester
 # stable avant de le traiter (garantit que la copie/scan est terminée).
 stable_seconds = 5
 # Nouvelle analyse complète du dossier toutes les N secondes (filet de
 # sécurité au cas où un événement serait manqué). 0 pour désactiver.
 # Cette analyse s'ajoute à la scrutation ci-dessus : inutile de la rapprocher.
-rescan_seconds = 1800
+# 7200 s (2 heures) est le MINIMUM : une valeur inférieure, hors 0, y est ramenée.
+rescan_seconds = 7200
 
 # --- Journalisation ------------------------------------------------------
 log_file = "scribe.log"

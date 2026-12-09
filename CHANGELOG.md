@@ -3,6 +3,65 @@
 Toutes les évolutions notables de Scribe sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/).
 
+## [1.2.0] — 2026-12-09
+
+Version consacrée, de nouveau, à la consommation de ressources — et à la
+lisibilité de ce que fait Scribe.
+
+### Ajouté
+- **Dossiers surveillés gérés depuis la fenêtre de Scribe.** Un onglet
+  « Dossiers surveillés » permet d'**ajouter** et de **retirer** des dossiers.
+  Scribe en surveille désormais **plusieurs**, et ne regarde que ceux-là. Le
+  changement s'applique en quelques secondes, sans redémarrage du service ni
+  droits d'administrateur. La liste reprend au départ le dossier choisi à
+  l'installation. Un dossier introuvable (disque débranché) est signalé et
+  laissé de côté sans bloquer les autres — auparavant le service refusait de
+  démarrer. Retirer un dossier ne touche à aucun fichier.
+- **Causes d'échec en clair, avec la conduite à tenir.** Un onglet « À voir »
+  liste les fichiers que Scribe n'a pas pu traiter : cause lisible (PDF
+  endommagé, fichier ouvert ailleurs, disque plein…), solution proposée,
+  détail technique, et quatre boutons — Réessayer, Ouvrir l'emplacement, Ne
+  plus signaler, Copier le détail. La liste survit au redémarrage du poste.
+  Auparavant la fenêtre n'affichait que « erreur, voir le journal ».
+- **Pause automatique** lorsque tous les fichiers échoueraient de la même
+  façon (disque plein, moteur de reconnaissance absent), avec le motif affiché.
+- `--diagnostic` affiche la liste des dossiers surveillés et les fichiers en
+  échec.
+
+### Corrigé
+- **Les fichiers OneDrive « en ligne uniquement » étaient téléchargés.** Pour
+  savoir si un PDF portait déjà du texte, Scribe l'ouvrait — ce qui force
+  Windows à le faire redescendre du nuage. Sur une arborescence d'étude, cela
+  revenait à rapatrier tout OneDrive sur le poste, puis à océriser des
+  dossiers que personne n'avait ouverts. Ces fichiers sont désormais reconnus
+  à leur attribut Windows, **sans être ouverts**, et ignorés ; leur nombre est
+  affiché. Ils sont traités d'eux-mêmes le jour où ils deviennent locaux.
+- **Un fichier en échec était retenté indéfiniment**, à chaque analyse
+  complète : un PDF illisible relançait un OCR complet des dizaines de fois
+  par jour. L'échec est maintenant mémorisé : plus d'essai tant que le fichier
+  n'a pas changé (PDF endommagé, vide), ou essais de plus en plus espacés pour
+  une cause passagère (2 min, 10 min, 1 h, puis toutes les 2 h).
+- **Un PDF signé électroniquement était compté en erreur** et retenté sans
+  fin. Il est désormais reconnu, laissé intact (l'OCR invaliderait sa
+  signature) et considéré comme traité.
+- **Un fichier vide (0 octet) bloquait le traitement pendant deux minutes** à
+  chaque analyse, le temps d'attendre une stabilité qui ne viendrait pas.
+- **Fichier temporaire abandonné** (`ocr_….pdf`) dans le dossier du client
+  lorsque l'original était verrouillé au moment du remplacement final.
+
+### Modifié
+- **Scrutation des dossiers toutes les 60 s** au lieu de 15, et **analyse
+  complète toutes les 2 h** au lieu de 30 min. Ces valeurs sont aussi des
+  **planchers**, appliqués aux installations existantes dont le `config.toml`
+  porte les anciennes valeurs en toutes lettres. Contrepartie : un PDF
+  fraîchement numérisé est pris en charge en une minute environ.
+- Le parcours des dossiers obtient les attributs de chaque fichier en même
+  temps que son nom, sans accès disque supplémentaire.
+- De nouveaux tests de non-régression (`tests/test_surveillance.py`) figent
+  ces comportements et tournent à chaque compilation.
+
+[1.2.0]: https://github.com/gregtago/scribe/releases/tag/v1.2.0
+
 ## [1.1.0] — 2026-09-10
 
 Version consacrée à la consommation de ressources. Scribe faisait travailler

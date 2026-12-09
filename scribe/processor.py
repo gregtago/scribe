@@ -87,8 +87,9 @@ def _backup_original(pdf: Path, config: Config) -> None:
 def process_pdf(pdf: Path, config: Config) -> bool:
     """Océrise un PDF et remplace l'original par la version recherchable.
 
-    Renvoie True si le fichier a bien été (re)traité, False s'il a été
-    ignoré (déjà entièrement textuel, chiffré, ou erreur récupérable).
+    Renvoie True si le fichier a bien été (re)traité, False s'il n'y avait
+    rien à faire (déjà entièrement textuel). Tout échec lève une exception,
+    que l'appelant range dans une cause lisible (voir ``causes``).
     """
     # Contrôle préalable : le PDF porte-t-il déjà du texte partout ? Si oui,
     # on n'engage ni Tesseract ni Ghostscript, et on ne réécrit pas le fichier
@@ -133,27 +134,26 @@ def process_pdf(pdf: Path, config: Config) -> bool:
         logger.info("Déjà océrisé, ignoré : %s", pdf)
         tmp_out.unlink(missing_ok=True)
         return False
-    except ocrmypdf.exceptions.EncryptedPdfError:
-        logger.warning("PDF chiffré (mot de passe), ignoré : %s", pdf)
-        tmp_out.unlink(missing_ok=True)
-        return False
-    except ocrmypdf.exceptions.MissingDependencyError as exc:
-        logger.error("Dépendance manquante (Tesseract/Ghostscript ?) : %s", exc)
-        tmp_out.unlink(missing_ok=True)
-        raise
     except Exception:
-        # Erreur inattendue : on nettoie et on PROPAGE (le fichier ne sera pas
-        # marqué comme traité, donc réessayé plus tard après correction).
+        # Tout autre échec (PDF signé, protégé, endommagé, moteur absent…) :
+        # on nettoie et on PROPAGE. C'est l'appelant qui range l'exception
+        # dans une cause lisible (voir ``causes``) et décide de la suite.
         tmp_out.unlink(missing_ok=True)
         raise
 
     if result != ocrmypdf.ExitCode.ok:
-        logger.warning("OCRmyPDF a renvoyé le code %s pour %s", result, pdf)
         tmp_out.unlink(missing_ok=True)
-        return False
+        raise RuntimeError(f"OCRmyPDF a renvoyé le code {result}")
 
-    _backup_original(pdf, config)
-    # Remplacement atomique de l'original par la version océrisée.
-    shutil.move(str(tmp_out), str(pdf))
+    try:
+        _backup_original(pdf, config)
+        # Remplacement atomique de l'original par la version océrisée.
+        shutil.move(str(tmp_out), str(pdf))
+    except Exception:
+        # Original verrouillé (ouvert dans un lecteur PDF), disque plein… :
+        # sans ce nettoyage, le fichier temporaire « ocr_….pdf » restait
+        # abandonné dans le dossier du client.
+        tmp_out.unlink(missing_ok=True)
+        raise
     logger.info("Terminé : %s (PDF texte recherchable)", pdf)
     return True

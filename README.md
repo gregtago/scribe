@@ -1,8 +1,8 @@
 # Scribe — reconnaissance de texte sur PDF, en tâche de fond
 
-**Scribe** tourne **en tâche de fond sous Windows**. Il surveille un
-dossier (et **tous ses sous-dossiers**) et, dès qu'un PDF « image » (un scan)
-y apparaît, il lance automatiquement une **reconnaissance de texte (OCR)** et
+**Scribe** tourne **en tâche de fond sous Windows**. Il surveille un ou
+plusieurs dossiers (et **tous leurs sous-dossiers**) et, dès qu'un PDF
+« image » (un scan) y apparaît, il lance automatiquement une **reconnaissance de texte (OCR)** et
 remplace le fichier par une version **PDF texte recherchable** — même
 apparence, mais on peut désormais faire `Ctrl+F`, copier le texte et
 l'indexer.
@@ -50,6 +50,58 @@ avec un **certificat de signature de code** (payant, ~200–500 €/an, délivr�
 une autorité comme DigiCert, Sectigo, Certum…). Une fois le certificat obtenu,
 la signature peut être ajoutée automatiquement à la compilation (signtool dans
 GitHub Actions). Voir [build/README-build.md](build/README-build.md).
+
+### Choisir les dossiers surveillés
+
+Double-cliquez sur l'icône de Scribe, en bas à droite de l'écran, puis ouvrez
+l'onglet **« Dossiers surveillés »**. **Ajouter…** et **Retirer** modifient la
+liste ; le changement est pris en compte en quelques secondes, sans
+redémarrage et sans droits d'administrateur.
+
+- Scribe ne regarde **que** les dossiers de cette liste, sous-dossiers
+  compris. Moins il y en a, moins il sollicite le poste : préférez les
+  dossiers où arrivent réellement des scans à une arborescence entière.
+- **Retirer** un dossier ne supprime ni ne modifie aucun fichier : Scribe
+  cesse seulement de le regarder.
+- Un dossier **introuvable** (disque débranché, lecteur réseau hors ligne) est
+  signalé en rouge et laissé de côté ; il est repris dès qu'il réapparaît.
+- Un dossier déjà couvert par un autre de la liste est refusé, pour ne pas
+  parcourir deux fois les mêmes fichiers.
+
+### Fichiers OneDrive « en ligne uniquement »
+
+Un fichier OneDrive marqué d'un nuage n'est pas réellement sur le poste : il
+serait téléchargé dès qu'un programme l'ouvre. **Scribe ne les ouvre jamais** :
+il les reconnaît à leur attribut Windows et les ignore. L'onglet
+« Progression » indique combien de PDF sont dans ce cas.
+
+Un tel fichier est traité de lui-même le jour où il devient local — parce que
+vous l'avez ouvert, ou marqué « Toujours conserver sur cet appareil ». Les
+numérisations, qui arrivent en local, sont traitées normalement.
+
+### Quand un fichier n'a pas pu être traité
+
+L'onglet **« À voir »** liste les fichiers en échec avec, pour chacun, la
+**cause en clair** et **ce qu'il convient de faire** :
+
+| Cause | Est-ce un problème ? | Suite |
+|-------|----------------------|-------|
+| PDF signé électroniquement | Non | Laissé intact (l'OCR invaliderait la signature). N'apparaît pas dans « À voir ». |
+| PDF protégé par un mot de passe | Non | Laissé intact. N'apparaît pas dans « À voir ». |
+| Fichier ouvert ailleurs, ou accès refusé | Passager | Nouvel essai automatique ; fermez le document. |
+| Fichier en cours de copie ou de synchronisation | Passager | Nouvel essai automatique. |
+| Fichier OneDrive indisponible | Passager | Nouvel essai automatique ; vérifiez OneDrive. |
+| PDF endommagé ou illisible | Oui | Plus d'essai tant que le fichier n'a pas changé ; à renumériser. |
+| Fichier vide (0 octet) | Oui | Idem ; à renumériser ou recopier. |
+| Disque plein | Oui | Scribe se met **en pause** ; libérez de l'espace puis « Reprendre ». |
+| Moteur de reconnaissance introuvable | Oui | Scribe se met **en pause** ; réinstallez Scribe. |
+| Autre échec | À voir | Détail technique affiché ; « Réessayer », puis le transmettre s'il persiste. |
+
+Les essais automatiques s'espacent : 2 minutes, 10 minutes, 1 heure, puis
+toutes les 2 heures. Trois boutons agissent sur le fichier sélectionné :
+**Réessayer** (tout de suite), **Ouvrir l'emplacement**, et **Ne plus
+signaler** (Scribe l'oublie, sauf si le fichier est modifié). **Copier le
+détail** place la cause et le message technique dans le presse-papiers.
 
 ### Où trouver le journal (log)
 
@@ -201,7 +253,7 @@ powershell -ExecutionPolicy Bypass -File install\uninstall-task.ps1
 
 | Clé              | Rôle                                                            |
 |------------------|-----------------------------------------------------------------|
-| `watch_dir`      | Dossier racine surveillé (sous-dossiers inclus).                |
+| `watch_dir`      | Dossier surveillé au départ. Remplacé par la liste de la fenêtre Scribe dès qu'elle est modifiée. |
 | `languages`      | Langues Tesseract, ex. `["fra"]` ou `["fra","eng"]`.            |
 | `keep_backup`    | `false` (défaut) = remplacement pur. `true` = garder une copie. |
 | `backup_dir`     | Si `keep_backup=true` : sous-dossier ; vide → `<nom>.orig.pdf`. |
@@ -212,25 +264,30 @@ powershell -ExecutionPolicy Bypass -File install\uninstall-task.ps1
 | `jobs`           | Cœurs accordés à l'OCR. `0` = moitié des cœurs (défaut).       |
 | `priority`       | `basse` (défaut), `inactive` ou `normale`.                     |
 | `use_polling`    | `true` = scrutation régulière, plus fiable sur lecteur réseau. |
-| `poll_interval`  | Intervalle de scrutation, en secondes (défaut `15`).           |
+| `poll_interval`  | Intervalle de scrutation, en secondes (défaut et minimum `60`). |
 | `stable_seconds` | Délai de stabilité avant traitement (copie terminée).          |
-| `rescan_seconds` | Ré-analyse complète périodique (`0` pour désactiver).          |
+| `rescan_seconds` | Ré-analyse complète périodique (défaut et minimum `7200`, soit 2 h ; `0` pour désactiver). |
 | `log_file`       | Fichier journal.                                               |
 
 ### Si Scribe consomme trop de ressources
 
 Scribe est conçu pour s'effacer derrière votre travail, mais l'arbitrage entre
-rapidité de l'OCR et confort du poste vous appartient. Trois leviers, du plus
+rapidité de l'OCR et confort du poste vous appartient. Quatre leviers, du plus
 efficace au plus fin :
 
+0. **La liste des dossiers surveillés** — c'est de loin le premier levier :
+   chaque dossier listé est reparcouru en entier à chaque scrutation. Ne
+   gardez que ceux où arrivent des scans (voir « Choisir les dossiers
+   surveillés »).
 1. **`jobs` et `priority`** — le poste se fige pendant l'OCR d'un gros PDF ?
    `jobs = 1` et `priority = "inactive"` rendent Scribe quasi invisible ;
    l'OCR est plus long, mais il travaille en tâche de fond.
 2. **`poll_interval` et `rescan_seconds`** — le disque travaille en
    permanence, ou OneDrive se synchronise sans arrêt, alors qu'il n'y a aucun
    nouveau PDF ? Chaque tour de scrutation relit **toute** l'arborescence
-   surveillée. Sur un dossier volumineux, passez `poll_interval` à `30` ou
-   `60`, et `rescan_seconds` à `3600`.
+   surveillée. Les valeurs par défaut (une scrutation par minute, une analyse
+   complète toutes les 2 heures) sont aussi des minimums ; vous pouvez les
+   espacer davantage, par exemple `poll_interval = 300`.
 3. **`deskew`, `rotate_pages` et `optimize`** — ces trois options font l'essentiel
    du travail processeur. Les passer à `false` / `0` accélère très nettement le
    traitement, au prix de pages parfois de travers et de fichiers un peu plus lourds.
@@ -305,8 +362,11 @@ python tests/test_ressources.py
   n'est pas installé, ou pas dans le `PATH`. Rouvrez une invite après
   l'installation.
 - **Rien ne se passe sur un lecteur réseau** → laissez `use_polling = true`.
-- **PDF ignoré** → il est peut-être déjà textuel (rien à faire) ou protégé par
-  mot de passe (indiqué dans le journal).
+- **PDF ignoré** → il est peut-être déjà textuel, signé électroniquement ou
+  protégé par mot de passe (rien à faire, indiqué dans le journal), ou encore
+  « en ligne uniquement » dans OneDrive (traité dès qu'il sera téléchargé).
+- **Un fichier n'est pas traité** → ouvrez l'onglet « À voir » de la fenêtre :
+  la cause et la conduite à tenir y sont indiquées.
 - **Le nombre de fichiers à traiter augmente alors que rien de nouveau
   n'arrive** → c'était le symptôme d'une boucle de retraitement, corrigée :
   la synchronisation OneDrive retouchait la date des fichiers, que Scribe
@@ -327,6 +387,10 @@ scribe/
 │   ├── config.py         # lecture de config.toml
 │   ├── paths.py          # chemins + localisation des moteurs embarqués
 │   ├── watcher.py        # surveillance + file d'attente (prioritaire)
+│   ├── folders.py        # liste des dossiers surveillés (dossiers.json)
+│   ├── cloud.py          # fichiers OneDrive « en ligne uniquement »
+│   ├── causes.py         # causes d'échec en clair + conduite à tenir
+│   ├── problems.py       # registre des fichiers en échec (erreurs.json)
 │   ├── processor.py      # OCR d'un PDF (OCRmyPDF)
 │   ├── state.py          # suivi des fichiers déjà traités
 │   ├── resources.py      # bridage CPU : priorité du processus, parallélisme
@@ -335,7 +399,8 @@ scribe/
 │   ├── tray.py           # app barre des tâches : icône + progression
 │   └── logging_setup.py  # journalisation
 ├── tests/                # tests de non-régression (moteur OCR simulé)
-│   └── test_ressources.py
+│   ├── test_ressources.py
+│   └── test_surveillance.py
 ├── build/                # fabrication de l'installeur
 │   ├── entrypoint.py     # point d'entrée PyInstaller (service)
 │   ├── tray-entrypoint.py# point d'entrée PyInstaller (barre des tâches)

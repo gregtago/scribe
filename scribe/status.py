@@ -45,6 +45,13 @@ class StatusReporter:
         self._recent: deque[dict] = deque(maxlen=15)
         self._started_at = time.time()
         self._paused = False
+        self._pause_reason: str | None = None
+        # Dossiers surveillés : [{"path": ..., "ok": bool}].
+        self._folders: list[dict] = []
+        # PDF restés dans le nuage (OneDrive), écartés sans être ouverts.
+        self._online = 0
+        # Fichiers en échec, avec cause et conduite à tenir.
+        self._problems: list[dict] = []
         self._dirty = True
         self._stop = threading.Event()
         self._thread = threading.Thread(
@@ -68,7 +75,31 @@ class StatusReporter:
         with self._lock:
             if self._paused != paused:
                 self._paused = paused
+                if not paused:
+                    self._pause_reason = None
                 self._dirty = True
+
+    def set_pause_reason(self, reason: str | None) -> None:
+        """Motif d'une pause décidée par le service (disque plein…)."""
+        with self._lock:
+            self._pause_reason = reason
+            self._dirty = True
+
+    def set_folders(self, folders: list[dict]) -> None:
+        with self._lock:
+            self._folders = list(folders)
+            self._dirty = True
+
+    def set_online(self, count: int) -> None:
+        with self._lock:
+            if self._online != count:
+                self._online = count
+                self._dirty = True
+
+    def set_problems(self, problems: list[dict]) -> None:
+        with self._lock:
+            self._problems = list(problems)
+            self._dirty = True
 
     def on_done(self, pdf: Path, status: str) -> None:
         with self._lock:
@@ -102,6 +133,10 @@ class StatusReporter:
                 "current_name": Path(current).name if current else None,
                 "total": total,
                 "paused": self._paused,
+                "pause_reason": self._pause_reason,
+                "folders": list(self._folders),
+                "online": self._online,
+                "problems": list(self._problems),
                 "recent": list(self._recent),
                 "started_at": self._started_at,
             }

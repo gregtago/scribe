@@ -8,9 +8,10 @@ import signal
 import sys
 from pathlib import Path
 
-from . import journal, paths, resources
+from . import folders, journal, paths, resources
 from .config import load_config
 from .logging_setup import setup_logging
+from .problems import ProblemStore
 from .state import ProcessedStore
 from .status import StatusReporter
 from .watcher import OcrService
@@ -26,8 +27,8 @@ deskew = true
 rotate_pages = true
 use_polling = true
 stable_seconds = 5
-rescan_seconds = 1800
-poll_interval = 15
+rescan_seconds = 7200
+poll_interval = 60
 skip_if_text = true
 jobs = 0
 priority = "basse"
@@ -103,7 +104,8 @@ def _analyser_journal(dossier: Path) -> int:
     return 0
 
 
-def _diagnostic(config, state_path: Path, purge: bool = False) -> int:
+def _diagnostic(config, state_path: Path, purge: bool = False,
+                use_folder_list: bool = True) -> int:
     """Affiche l'état du registre et les réglages de ressources effectifs.
 
     Sert à répondre à la question « pourquoi Scribe travaille-t-il autant ? »
@@ -123,7 +125,22 @@ def _diagnostic(config, state_path: Path, purge: bool = False) -> int:
 
     print("Scribe — diagnostic")
     print("-" * 52)
-    ligne("dossier surveillé", config.watch_dir)
+    listed = folders.load(paths.data_dir()) if use_folder_list else None
+    if listed is None:
+        print("Dossiers surveillés (config.toml)")
+        listed = [str(config.watch_dir)]
+    else:
+        print("Dossiers surveillés (liste de la fenêtre Scribe)")
+    for dossier in listed:
+        present = "" if Path(dossier).is_dir() else "  [INTROUVABLE]"
+        print(f"  - {dossier}{present}")
+    if not listed:
+        print("  (aucun)")
+    echecs = ProblemStore(state_path.with_name("erreurs.json")).visible()
+    print("Fichiers en échec")
+    ligne("à voir", len(echecs))
+    for e in echecs[:10]:
+        print(f"  - {e['label']} : {e['path']}")
     print("Registre des fichiers traités")
     ligne("emplacement", stats["path"])
     ligne("taille", f"{stats['size_bytes'] / 1024:.1f} Kio")
@@ -219,7 +236,8 @@ def main(argv: list[str] | None = None) -> int:
         return _analyser_journal(log_path.parent)
 
     if args.diagnostic or args.purger_registre:
-        return _diagnostic(config, state_path, purge=args.purger_registre)
+        return _diagnostic(config, state_path, purge=args.purger_registre,
+                           use_folder_list=args.config is None)
 
     logger = setup_logging(log_path)
     logger.info("Démarrage de Scribe.")
@@ -231,7 +249,13 @@ def main(argv: list[str] | None = None) -> int:
 
     state = ProcessedStore(state_path)
     reporter = StatusReporter(paths.data_dir() / "status.json")
-    service = OcrService(config, state, reporter, control_dir=paths.data_dir())
+    problems = ProblemStore(state_path.with_name("erreurs.json"))
+    service = OcrService(config, state, reporter,
+                         control_dir=paths.data_dir(), problems=problems,
+                         # Un config.toml désigné expressément fait foi : la
+                         # liste de la fenêtre Scribe ne vaut que pour le
+                         # service installé, lancé sans argument.
+                         use_folder_list=args.config is None)
 
     def _handle_signal(signum, _frame):
         logger.info("Signal %s reçu, arrêt en cours...", signum)

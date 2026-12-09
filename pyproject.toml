@@ -1,6 +1,6 @@
 [project]
 name = "scribe"
-version = "1.0.0"
+version = "1.2.0"
 description = "Service de fond de reconnaissance de texte (OCR) sur PDF."
 requires-python = ">=3.11"
 dependencies = [

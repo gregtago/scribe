@@ -9,7 +9,7 @@
 ; ---------------------------------------------------------------------------
 
 #define AppName "Scribe"
-#define AppVersion "1.1.0"
+#define AppVersion "1.2.0"
 #define AppPublisher "Grégoire Tagot"
 #define ServiceName "Scribe"
 
@@ -37,6 +37,13 @@ AppPublisherURL=mailto:gregoiretagot@tagot.notaires.fr
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+
+[Dirs]
+; Dossier de données partagé entre le service (compte Système) et la fenêtre
+; de Scribe (session de l'utilisateur). La fenêtre y écrit la liste des
+; dossiers surveillés et ses demandes au service : les utilisateurs du poste
+; doivent pouvoir y modifier des fichiers. Jamais supprimé à la désinstallation.
+Name: "{commonappdata}\Scribe"; Permissions: users-modify; Flags: uninsneveruninstall
 
 [Files]
 Source: "..\dist\scribe\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
@@ -112,7 +119,10 @@ begin
     'Le service surveillera ce dossier et TOUS ses sous-dossiers. Chaque PDF '
     + 'scanné (image) y sera automatiquement transformé en PDF texte '
     + 'recherchable, l''original étant remplacé.'#13#10#13#10
-    + 'Sélectionnez le dossier racine, puis cliquez sur Suivant.',
+    + 'Vous pourrez ensuite ajouter ou retirer des dossiers à tout moment, '
+    + 'depuis la fenêtre de Scribe (onglet « Dossiers surveillés »). Lors '
+    + 'd''une mise à jour, votre liste actuelle est conservée.'#13#10#13#10
+    + 'Sélectionnez le dossier, puis cliquez sur Suivant.',
     False, '');
   WatchPage.Add('');
   WatchPage.Values[0] := ExpandConstant('{userdocs}\PDF');

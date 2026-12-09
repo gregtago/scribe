@@ -45,6 +45,14 @@ jobs:
           # parallélisme reste borné. Moteur OCR simulé : quelques secondes.
           python tests/test_ressources.py
 
+      - name: Tests de non-régression (dossiers, fichiers en ligne, causes d'échec)
+        run: |
+          # Vérifie qu'un fichier OneDrive « en ligne uniquement » n'est jamais
+          # ouvert (ce qui le ferait télécharger), que la liste des dossiers
+          # surveillés se modifie à chaud, et qu'un échec est rangé dans une
+          # cause lisible sans être retenté en boucle.
+          python tests/test_surveillance.py
+
       - name: Compiler le service (PyInstaller)
         run: pyinstaller --noconfirm --workpath dist/_pyiwork build/scribe.spec
 
