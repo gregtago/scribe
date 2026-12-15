@@ -3,7 +3,7 @@
 Toutes les évolutions notables de Scribe sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/).
 
-## [1.2.0] — 2026-12-09
+## [1.2.0] — 2026-12-15
 
 Version consacrée, de nouveau, à la consommation de ressources — et à la
 lisibilité de ce que fait Scribe.
