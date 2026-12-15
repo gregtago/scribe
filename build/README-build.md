@@ -41,7 +41,10 @@ L'installeur est produit dans `dist/installer/`.
 
 1. Copie l'application et le dossier `vendor/` (Tesseract + Ghostscript) dans
    `C:\Program Files\Scribe`.
-2. Demande le **dossier à surveiller** (par défaut `Documents\PDF`).
+2. Ne demande **pas** de dossier à surveiller : en fin d'installation, la
+   fenêtre de Scribe s'ouvre sur l'onglet « Dossiers surveillés », où l'on
+   ajoute et retire les dossiers à tout moment. Lors d'une mise à jour, la
+   liste existante est conservée.
 3. Génère `C:\ProgramData\Scribe\config.toml`.
 4. Crée le service Windows `Scribe` avec NSSM (démarrage automatique,
    redémarrage sur incident) et le lance.

@@ -18,7 +18,9 @@ MIN_RESCAN_SECONDS = 7200.0   # analyse complète : au plus une toutes les 2 h
 class Config:
     """Paramètres du service, lus depuis config.toml."""
 
-    watch_dir: Path
+    # Dossier surveillé tant que la fenêtre de Scribe n'a pas établi de liste
+    # (dossiers.json). None : aucun, Scribe attend qu'on lui en indique un.
+    watch_dir: Path | None
     languages: list[str] = field(default_factory=lambda: ["fra"])
     keep_backup: bool = False
     backup_dir: str = "_originaux"
@@ -67,10 +69,12 @@ def load_config(path: str | Path) -> Config:
     with path.open("rb") as fh:
         data = tomllib.load(fh)
 
-    if "watch_dir" not in data:
-        raise ValueError("La clé 'watch_dir' est obligatoire dans config.toml.")
-
-    watch_dir = Path(data["watch_dir"]).expanduser()
+    # ``watch_dir`` est facultatif : l'installeur ne le demande plus, les
+    # dossiers se choisissent dans la fenêtre de Scribe. ATTENTION : une
+    # valeur vide ne doit surtout pas devenir Path("") — c'est-à-dire le
+    # dossier courant, que Scribe se mettrait à océriser.
+    raw = str(data.get("watch_dir", "")).strip()
+    watch_dir = Path(raw).expanduser() if raw else None
 
     priority = str(data.get("priority", "basse")).strip().lower()
     if priority not in PRIORITY_LEVELS:

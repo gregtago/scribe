@@ -189,6 +189,8 @@ class OcrService:
             listed = folders.load(self._control_dir)
             if listed is not None:
                 return listed
+        if self._config.watch_dir is None:
+            return []
         return [str(self._config.watch_dir)]
 
     def _is_watched(self, key: str) -> bool:

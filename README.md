@@ -53,6 +53,10 @@ GitHub Actions). Voir [build/README-build.md](build/README-build.md).
 
 ### Choisir les dossiers surveillés
 
+L'installeur ne demande aucun dossier : à la première installation, la fenêtre
+de Scribe s'ouvre d'elle-même sur cet onglet, et Scribe ne surveille rien tant
+qu'un dossier n'y a pas été ajouté.
+
 Double-cliquez sur l'icône de Scribe, en bas à droite de l'écran, puis ouvrez
 l'onglet **« Dossiers surveillés »**. **Ajouter…** et **Retirer** modifient la
 liste ; le changement est pris en compte en quelques secondes, sans
@@ -253,7 +257,7 @@ powershell -ExecutionPolicy Bypass -File install\uninstall-task.ps1
 
 | Clé              | Rôle                                                            |
 |------------------|-----------------------------------------------------------------|
-| `watch_dir`      | Dossier surveillé au départ. Remplacé par la liste de la fenêtre Scribe dès qu'elle est modifiée. |
+| `watch_dir`      | Facultatif. Dossier surveillé au départ ; remplacé par la liste de la fenêtre Scribe dès qu'elle est modifiée. |
 | `languages`      | Langues Tesseract, ex. `["fra"]` ou `["fra","eng"]`.            |
 | `keep_backup`    | `false` (défaut) = remplacement pur. `true` = garder une copie. |
 | `backup_dir`     | Si `keep_backup=true` : sous-dossier ; vide → `<nom>.orig.pdf`. |

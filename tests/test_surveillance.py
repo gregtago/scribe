@@ -573,6 +573,53 @@ def test_un_dossier_absent_dans_config_toml_n_empeche_plus_le_demarrage():
     assert load_config(fichier).watch_dir == Path("Z:/disque-debranche")
 
 
+def test_sans_dossier_configure_scribe_ne_surveille_rien():
+    """L'installeur ne demande plus de dossier : watch_dir peut être vide.
+
+    Le piège : Path("") désigne le dossier COURANT. Scribe ne doit surtout pas
+    se mettre à océriser le dossier d'où il a été lancé.
+    """
+    import os
+
+    dossier = Path(tempfile.mkdtemp(prefix="scribe-config-"))
+    fichier = dossier / "config.toml"
+    for contenu in ('watch_dir = ""\n', 'languages = ["fra"]\n'):
+        fichier.write_text(contenu, encoding="utf-8")
+        assert load_config(fichier).watch_dir is None, contenu
+
+    banc = _Banc()
+    banc.config.watch_dir = None
+    ici = os.getcwd()
+    os.chdir(banc.dossiers["surveille"])     # un dossier courant plein de PDF
+    _OCR_CALLS.clear()
+    try:
+        etat = banc.cycle()
+    finally:
+        os.chdir(ici)
+
+    assert etat["folders"] == [], "aucun dossier ne devait être surveillé"
+    assert etat["total"] == 0 and len(_OCR_CALLS) == 0, \
+        "Scribe a traité le dossier courant alors que rien n'était configuré"
+    banc.fin()
+
+
+def test_init_config_sans_dossier_ecrit_une_configuration_valable():
+    from scribe import __main__ as principal
+    from scribe import paths
+
+    dossier = Path(tempfile.mkdtemp(prefix="scribe-config-"))
+    normal = paths.data_dir
+    paths.data_dir = lambda: dossier
+    try:
+        assert principal.main(["--init-config"]) == 0
+    finally:
+        paths.data_dir = normal
+
+    config = load_config(dossier / "config.toml")
+    assert config.watch_dir is None
+    assert (config.poll_interval, config.rescan_seconds) == (60, 7200)
+
+
 def _main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     echecs = 0

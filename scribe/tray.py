@@ -57,7 +57,7 @@ def _config_watch_dir() -> str | None:
 
     try:
         cfg = tomllib.loads(paths.default_config_path().read_text(encoding="utf-8"))
-        return str(cfg["watch_dir"])
+        return str(cfg.get("watch_dir", "")).strip() or None
     except Exception:  # noqa: BLE001
         return None
 
@@ -644,7 +644,12 @@ class TrayApp:
     # -- boucle principale -----------------------------------------------
     def run(self) -> None:
         self._start_tray()
-        if self._icon is not None:
+        if not _watched_folders():
+            # Rien n'est surveillé (première installation) : Scribe ne ferait
+            # rien. On ouvre la fenêtre là où l'on choisit les dossiers, au
+            # lieu de démarrer caché dans la barre des tâches.
+            self._tabs.select(TAB_FOLDERS)
+        elif self._icon is not None:
             self._root.withdraw()  # démarre discrètement dans la barre des tâches
             self._visible = False
         self._root.after(500, self._refresh)

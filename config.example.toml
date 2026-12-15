@@ -10,6 +10,8 @@
 # Avec la version installée, la liste des dossiers se gère depuis la fenêtre
 # de Scribe (onglet « Dossiers surveillés ») : dès qu'elle a été modifiée une
 # fois, c'est elle qui fait foi (fichier dossiers.json) et non cette ligne.
+# Cette ligne est facultative : vide ou absente, Scribe ne surveille rien tant
+# qu'un dossier n'a pas été ajouté dans sa fenêtre.
 watch_dir = "C:/Users/VOTRE_NOM/Documents/PDF"
 
 # Langues de reconnaissance (codes Tesseract).

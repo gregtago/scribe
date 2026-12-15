@@ -57,6 +57,12 @@ lisibilité de ce que fait Scribe.
   fraîchement numérisé est pris en charge en une minute environ.
 - Le parcours des dossiers obtient les attributs de chaque fichier en même
   temps que son nom, sans accès disque supplémentaire.
+- **L'installeur ne demande plus le dossier à surveiller.** La question
+  n'avait plus lieu d'être, la liste se gérant dans la fenêtre — et lors d'une
+  mise à jour la réponse était ignorée. À la première installation, la
+  fenêtre de Scribe s'ouvre sur l'onglet « Dossiers surveillés » ; Scribe ne
+  surveille rien tant qu'un dossier n'y a pas été ajouté. `watch_dir` devient
+  facultatif dans `config.toml`.
 - De nouveaux tests de non-régression (`tests/test_surveillance.py`) figent
   ces comportements et tournent à chaque compilation.
 

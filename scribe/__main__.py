@@ -36,17 +36,22 @@ log_file = "scribe.log"
 """
 
 
-def write_default_config(watch_dir: str) -> Path:
+def write_default_config(watch_dir: str = "") -> Path:
     """Écrit un config.toml par défaut dans le dossier de données.
 
     Utilisé par l'installeur (option --init-config). Ne remplace pas une
-    configuration déjà présente. Crée le dossier surveillé s'il manque.
+    configuration déjà présente.
+
+    Sans dossier, ``watch_dir`` reste vide : Scribe ne surveille rien tant
+    qu'un dossier n'a pas été ajouté dans sa fenêtre. Avec un dossier (usage
+    en ligne de commande), celui-ci est créé s'il manque.
     """
     cfg_path = paths.data_dir() / "config.toml"
-    try:
-        Path(watch_dir).mkdir(parents=True, exist_ok=True)
-    except OSError:
-        pass
+    if watch_dir:
+        try:
+            Path(watch_dir).mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
     if not cfg_path.exists():
         safe = watch_dir.replace("\\", "/")
         cfg_path.write_text(
@@ -128,7 +133,7 @@ def _diagnostic(config, state_path: Path, purge: bool = False,
     listed = folders.load(paths.data_dir()) if use_folder_list else None
     if listed is None:
         print("Dossiers surveillés (config.toml)")
-        listed = [str(config.watch_dir)]
+        listed = [str(config.watch_dir)] if config.watch_dir else []
     else:
         print("Dossiers surveillés (liste de la fenêtre Scribe)")
     for dossier in listed:
@@ -192,7 +197,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--init-config",
         metavar="DOSSIER",
-        help="Écrit un config.toml par défaut pour ce dossier surveillé, puis quitte.",
+        nargs="?",
+        const="",
+        help="Écrit un config.toml par défaut, puis quitte. DOSSIER (facultatif) "
+             "est le dossier surveillé au départ ; sans lui, les dossiers se "
+             "choisissent dans la fenêtre de Scribe.",
     )
     parser.add_argument(
         "--diagnostic",

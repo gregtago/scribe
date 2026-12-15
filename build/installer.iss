@@ -65,8 +65,12 @@ Name: "{group}\Licences des composants tiers"; Filename: "{app}\THIRD-PARTY-LICE
 Name: "{group}\Désinstaller {#AppName}"; Filename: "{uninstallexe}"
 
 [Run]
-; 1. Génère la configuration par défaut (dossier surveillé choisi par l'utilisateur).
-Filename: "{app}\scribe.exe"; Parameters: "--init-config ""{code:GetWatchDir}"""; \
+; 1. Génère la configuration par défaut, si elle n'existe pas encore.
+;    L'installeur ne demande PAS de dossier à surveiller : la liste se gère
+;    dans la fenêtre de Scribe (onglet « Dossiers surveillés »), qui s'ouvre
+;    d'elle-même tant qu'aucun dossier n'est surveillé. Lors d'une mise à
+;    jour, la configuration et la liste existantes sont conservées.
+Filename: "{app}\scribe.exe"; Parameters: "--init-config"; \
     StatusMsg: "Configuration..."; Flags: runhidden waituntilterminated
 ; 2. Installe et configure le service Windows via NSSM.
 Filename: "{app}\nssm.exe"; Parameters: "install {#ServiceName} ""{app}\scribe.exe"""; \
@@ -99,36 +103,10 @@ Filename: "{app}\nssm.exe"; Parameters: "set {#ServiceName} AppRotateBytes 20000
 Filename: "{app}\nssm.exe"; Parameters: "start {#ServiceName}"; \
     Flags: runhidden waituntilterminated
 ; 4. Lance l'icône de progression tout de suite (case à cocher en fin d'install).
-Filename: "{app}\tray\scribe-tray.exe"; Description: "Afficher l'icône de progression maintenant"; \
+Filename: "{app}\tray\scribe-tray.exe"; Description: "Ouvrir Scribe maintenant, pour choisir les dossiers à surveiller"; \
     Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/im scribe-tray.exe /f"; Flags: runhidden; RunOnceId: "KillTray"
 Filename: "{app}\nssm.exe"; Parameters: "stop {#ServiceName}"; Flags: runhidden waituntilterminated; RunOnceId: "StopSvc"
 Filename: "{app}\nssm.exe"; Parameters: "remove {#ServiceName} confirm"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveSvc"
-
-[Code]
-var
-  WatchPage: TInputDirWizardPage;
-
-procedure InitializeWizard;
-begin
-  WatchPage := CreateInputDirPage(wpSelectDir,
-    'Dossier à surveiller',
-    'Quel dossier contient vos fichiers PDF ?',
-    'Le service surveillera ce dossier et TOUS ses sous-dossiers. Chaque PDF '
-    + 'scanné (image) y sera automatiquement transformé en PDF texte '
-    + 'recherchable, l''original étant remplacé.'#13#10#13#10
-    + 'Vous pourrez ensuite ajouter ou retirer des dossiers à tout moment, '
-    + 'depuis la fenêtre de Scribe (onglet « Dossiers surveillés »). Lors '
-    + 'd''une mise à jour, votre liste actuelle est conservée.'#13#10#13#10
-    + 'Sélectionnez le dossier, puis cliquez sur Suivant.',
-    False, '');
-  WatchPage.Add('');
-  WatchPage.Values[0] := ExpandConstant('{userdocs}\PDF');
-end;
-
-function GetWatchDir(Param: String): String;
-begin
-  Result := WatchPage.Values[0];
-end;
